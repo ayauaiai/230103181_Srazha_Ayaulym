@@ -117,13 +117,11 @@ def safe_hist_omp(indices, weights, num_bins):
 
 
 
-# Single-thread reference
 set_num_threads(1)
 reference_hist, reference_sums = buggy_hist_omp(
     data_t1, weights_t1, BINS_T1
 )
 
-# Race condition demonstration
 set_num_threads(8)
 
 lost_counts = []
@@ -144,7 +142,6 @@ print("\nTASK 1: BUGGY KERNEL")
 print("Lost counts:", lost_counts)
 print("Maximum discrepancies:", max_discrepancies)
 
-# Safe kernel verification
 safe_results = {}
 
 for threads in [1, 2, 4, 8]:
@@ -163,7 +160,6 @@ for threads in [1, 2, 4, 8]:
     print("Active workers:", np.sum(worker_hits > 0))
     print("Worker hits:", worker_hits)
 
-# Compare results across thread counts
 for threads in [2, 4, 8]:
     same_hist = np.array_equal(
         safe_results[1][0],
@@ -240,32 +236,28 @@ def padded_state_omp(iters, seed_val):
     return state
 
 
-# Benchmark
+
 times_unpadded = {}
 times_padded = {}
 
 for threads in [1, 2, 4, 8]:
     set_num_threads(threads)
 
-    # Warm-up
     unpadded_state_omp(1000, STUDENT_ID)
     padded_state_omp(1000, STUDENT_ID)
 
-    # Unpadded benchmark
     start = time.perf_counter()
     result_unpadded = unpadded_state_omp(
         ITERS_T2, STUDENT_ID
     )
     time_unpadded = time.perf_counter() - start
 
-    # Padded benchmark
     start = time.perf_counter()
     result_padded = padded_state_omp(
         ITERS_T2, STUDENT_ID
     )
     time_padded = time.perf_counter() - start
 
-    # Verification
     assert np.array_equal(
         result_unpadded,
         result_padded[:, 0]
@@ -342,7 +334,7 @@ def static_skew_omp(rows, student_id, skew_mod):
     return out, ops
 
 
-# Run with 8 threads
+
 set_num_threads(8)
 
 start = time.perf_counter()
@@ -381,7 +373,7 @@ def balanced_skew_omp(rows, student_id, skew_mod):
     for i in prange(rows):
         tid = get_thread_id()
 
-        # Deterministic interleaved index permutation
+       
         r = (i % n_threads) * rows_per_thread + (i // n_threads)
 
         if r < rows:
@@ -450,7 +442,7 @@ print("\nTask 3 completed!")
 def solve_pde_omp(grid_h, grid_w, omega, iterations):
     U = np.zeros((grid_h, grid_w), dtype=np.float64)
 
-    # Dirichlet boundary conditions
+
     for c in range(grid_w):
         U[0, c] = 100.0
         U[grid_h - 1, c] = -50.0
@@ -470,7 +462,6 @@ def solve_pde_omp(grid_h, grid_w, omega, iterations):
         for t in range(n_threads):
             thread_max[t] = 0.0
 
-        # RED SWEEP
         for r in prange(1, grid_h - 1):
             tid = get_thread_id()
 
@@ -494,7 +485,6 @@ def solve_pde_omp(grid_h, grid_w, omega, iterations):
                     if delta > thread_max[tid]:
                         thread_max[tid] = delta
 
-        # BLACK SWEEP
         for r in prange(1, grid_h - 1):
             tid = get_thread_id()
 
@@ -528,11 +518,11 @@ def solve_pde_omp(grid_h, grid_w, omega, iterations):
 
 
 
-# Benchmark 1, 2, 4 and 8 threads
+
 pde_results = {}
 pde_times = {}
 
-# Warm-up before measurements
+
 for threads in [1, 2, 4, 8]:
     set_num_threads(threads)
     solve_pde_omp(GRID_H, GRID_W, OMEGA_SOR, 1)
@@ -590,7 +580,7 @@ print("\nTask 4 completed!")
 
 set_num_threads(8)
 
-# Prepare final result variables
+
 hist_t1, wsums_t1, worker_hits_t1 = safe_hist_omp(
     data_t1, weights_t1, BINS_T1
 )
@@ -603,7 +593,6 @@ out_t3 = out_balanced.copy()
 
 grid_t4 = pde_results[8].copy()
 
-# Verify diagnostic strings
 for idx, diag in enumerate(
     [DIAGNOSIS_T1, DIAGNOSIS_T2, DIAGNOSIS_T3],
     start=1
@@ -612,7 +601,6 @@ for idx, diag in enumerate(
         f"Complete DIAGNOSIS_T{idx}!"
     )
 
-# Generate SHA-256 digest
 checksum_blob = (
     f"{STUDENT_ID}|"
     f"{int(np.sum(hist_t1))}|{float(np.sum(wsums_t1)):.4f}|"
